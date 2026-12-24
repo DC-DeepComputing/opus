@@ -55,7 +55,7 @@ opus_val32 celt_inner_prod_rvv(const opus_val16 *x, const opus_val16 *y,
     const size_t vl = __riscv_vsetvl_e32m2((size_t)(N - i));
     const vfloat32m2_t a = __riscv_vle32_v_f32m2(x + i, vl);
     const vfloat32m2_t b = __riscv_vle32_v_f32m2(y + i, vl);
-    acc = __riscv_vfmacc_vv_f32m2(acc, a, b, vl);
+    acc = __riscv_vfmacc_vv_f32m2_tu(acc, a, b, vl);
     i += (int)vl;
   }
   const vfloat32m1_t s = __riscv_vfredusum_vs_f32m2_f32m1(
@@ -73,9 +73,9 @@ void dual_inner_prod_rvv(const opus_val16 *x, const opus_val16 *y01,
   while (i < N) {
     const size_t vl = __riscv_vsetvl_e32m2((size_t)(N - i));
     const vfloat32m2_t xv = __riscv_vle32_v_f32m2(x + i, vl);
-    a1 = __riscv_vfmacc_vv_f32m2(
+    a1 = __riscv_vfmacc_vv_f32m2_tu(
         a1, xv, __riscv_vle32_v_f32m2(y01 + i, vl), vl);
-    a2 = __riscv_vfmacc_vv_f32m2(
+    a2 = __riscv_vfmacc_vv_f32m2_tu(
         a2, xv, __riscv_vle32_v_f32m2(y02 + i, vl), vl);
     i += (int)vl;
   }
@@ -101,10 +101,10 @@ void xcorr_kernel_rvv(const opus_val16 *x, const opus_val16 *y,
     const vfloat32m2_t y1 = __riscv_vle32_v_f32m2(y + i + 1, vl);
     const vfloat32m2_t y2 = __riscv_vle32_v_f32m2(y + i + 2, vl);
     const vfloat32m2_t y3 = __riscv_vle32_v_f32m2(y + i + 3, vl);
-    s0 = __riscv_vfmacc_vv_f32m2(s0, xv, y0, vl);
-    s1 = __riscv_vfmacc_vv_f32m2(s1, xv, y1, vl);
-    s2 = __riscv_vfmacc_vv_f32m2(s2, xv, y2, vl);
-    s3 = __riscv_vfmacc_vv_f32m2(s3, xv, y3, vl);
+    s0 = __riscv_vfmacc_vv_f32m2_tu(s0, xv, y0, vl);
+    s1 = __riscv_vfmacc_vv_f32m2_tu(s1, xv, y1, vl);
+    s2 = __riscv_vfmacc_vv_f32m2_tu(s2, xv, y2, vl);
+    s3 = __riscv_vfmacc_vv_f32m2_tu(s3, xv, y3, vl);
     i += (int)vl;
   }
   {
@@ -153,8 +153,8 @@ opus_int32 stereo_itheta_rvv(const opus_val16 *X, const opus_val16 *Y,
       const vfloat32m2_t yv = __riscv_vle32_v_f32m2(Y + i, vl);
       const vfloat32m2_t m = __riscv_vfadd_vv_f32m2(xv, yv, vl);
       const vfloat32m2_t s = __riscv_vfsub_vv_f32m2(xv, yv, vl);
-      am = __riscv_vfmacc_vv_f32m2(am, m, m, vl);
-      as = __riscv_vfmacc_vv_f32m2(as, s, s, vl);
+      am = __riscv_vfmacc_vv_f32m2_tu(am, m, m, vl);
+      as = __riscv_vfmacc_vv_f32m2_tu(as, s, s, vl);
       i += (int)vl;
     }
     const vfloat32m1_t z = __riscv_vfmv_v_f_f32m1(0.f, vlmax);
@@ -197,12 +197,12 @@ void celt_spread_counts_rvv(const float *x, int N, int tcount[3]) {
     const vbool16_t m0 = __riscv_vmflt_vv_f32m2_b16(t, th0, vl);
     const vbool16_t m1 = __riscv_vmflt_vv_f32m2_b16(t, th1, vl);
     const vbool16_t m2 = __riscv_vmflt_vv_f32m2_b16(t, th2, vl);
-    c0 = __riscv_vadd_vv_u32m2(
-        c0, __riscv_vmerge_vvm_u32m2(zeros, ones, m0, vl), vl);
-    c1 = __riscv_vadd_vv_u32m2(
-        c1, __riscv_vmerge_vvm_u32m2(zeros, ones, m1, vl), vl);
-    c2 = __riscv_vadd_vv_u32m2(
-        c2, __riscv_vmerge_vvm_u32m2(zeros, ones, m2, vl), vl);
+    c0 = __riscv_vadd_vv_u32m2_tu(
+        c0, c0, __riscv_vmerge_vvm_u32m2(zeros, ones, m0, vl), vl);
+    c1 = __riscv_vadd_vv_u32m2_tu(
+        c1, c1, __riscv_vmerge_vvm_u32m2(zeros, ones, m1, vl), vl);
+    c2 = __riscv_vadd_vv_u32m2_tu(
+        c2, c2, __riscv_vmerge_vvm_u32m2(zeros, ones, m2, vl), vl);
     i += (int)vl;
   }
   {
@@ -270,8 +270,8 @@ opus_val16 op_pvq_search_rvv(celt_norm *X_, int *iy, int K, int N, int arch) {
     i = 0;
     while (i < N) {
       const size_t vl = __riscv_vsetvl_e32m2((size_t)(N - i));
-      acc = __riscv_vfadd_vv_f32m2(
-          acc, __riscv_vle32_v_f32m2(X + i, vl), vl);
+      acc = __riscv_vfadd_vv_f32m2_tu(
+          acc, acc, __riscv_vle32_v_f32m2(X + i, vl), vl);
       i += (int)vl;
     }
     sum = __riscv_vfmv_f_s_f32m1_f32(__riscv_vfredusum_vs_f32m2_f32m1(
@@ -294,12 +294,11 @@ opus_val16 op_pvq_search_rvv(celt_norm *X_, int *iy, int K, int N, int arch) {
         const vfloat32m2_t xv = __riscv_vle32_v_f32m2(X + i, vl);
         const vfloat32m2_t t = __riscv_vfmul_vf_f32m2(xv, rcp, vl);
         /* X[j] >= 0 here, so round-toward-zero == floor() */
-        const vint32m2_t q = __riscv_vfcvt_x_f_v_i32m2_rm(
-            t, __RISCV_FRM_RTZ, vl);
+        const vint32m2_t q = __riscv_vfcvt_rtz_x_f_v_i32m2(t, vl);
         const vfloat32m2_t yv = __riscv_vfcvt_f_x_v_f32m2(q, vl);
-        accy = __riscv_vfmacc_vv_f32m2(accy, yv, yv, vl);
-        accxy = __riscv_vfmacc_vv_f32m2(accxy, xv, yv, vl);
-        accp = __riscv_vadd_vv_i32m2(accp, q, vl);
+        accy = __riscv_vfmacc_vv_f32m2_tu(accy, yv, yv, vl);
+        accxy = __riscv_vfmacc_vv_f32m2_tu(accxy, xv, yv, vl);
+        accp = __riscv_vadd_vv_i32m2_tu(accp, accp, q, vl);
         __riscv_vse32_v_i32m2(iy + i, q, vl);
         __riscv_vse32_v_f32m2(y + i,
                               __riscv_vfmul_vf_f32m2(yv, 2.f, vl), vl);
@@ -330,19 +329,19 @@ opus_val16 op_pvq_search_rvv(celt_norm *X_, int *iy, int K, int N, int arch) {
     /* vector: num_j = (xy + X[j])^2, den_j = yy + y[j] */
     {
       const size_t vlmax = __riscv_vsetvlmax_e32m2();
-      i = 0;
-      while (i < N) {
-        const size_t vl = __riscv_vsetvl_e32m2((size_t)(N - i));
+      int k = 0;
+      while (k < N) {
+        const size_t vl = __riscv_vsetvl_e32m2((size_t)(N - k));
         const vfloat32m2_t t = __riscv_vfadd_vf_f32m2(
-            __riscv_vle32_v_f32m2(X + i, vl), xy, vl);
+            __riscv_vle32_v_f32m2(X + k, vl), xy, vl);
         __riscv_vse32_v_f32m2(
-            vnum + i, __riscv_vfmul_vv_f32m2(t, t, vl), vl);
+            vnum + k, __riscv_vfmul_vv_f32m2(t, t, vl), vl);
         __riscv_vse32_v_f32m2(
-            vden + i,
-            __riscv_vfadd_vv_f32m2(__riscv_vle32_v_f32m2(y + i, vl),
+            vden + k,
+            __riscv_vfadd_vv_f32m2(__riscv_vle32_v_f32m2(y + k, vl),
                                    __riscv_vfmv_v_f_f32m2(yy, vl), vl),
             vl);
-        i += (int)vl;
+        k += (int)vl;
       }
     }
 
